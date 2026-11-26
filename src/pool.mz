@@ -88,12 +88,12 @@ pub let pool_defaults: { url: Str } -> PoolConfig = { url } -> {
 pub let open_pool: { config: PoolConfig } -> Result JvmForeign DbError <Jvm> =
   { config } -> do
     let cfg = Jvm.class { name = "com.zaxxer.hikari.HikariConfig" }.new { args = [] }
-    let _ = cfg.method { name = "setJdbcUrl", args = [from_str { val = config.url }] }
-    let _ = cfg.method { name = "setMaximumPoolSize", args = [from_int { val = config.max_size }] }
-    let _ = cfg.method { name = "setMinimumIdle", args = [from_int { val = config.min_idle }] }
-    let _ = cfg.method { name = "setConnectionTimeout", args = [from_int { val = config.connection_timeout_ms }] }
-    let _ = cfg.method { name = "setIdleTimeout", args = [from_int { val = config.idle_timeout_ms }] }
-    let _ = cfg.method { name = "setMaxLifetime", args = [from_int { val = config.max_lifetime_ms }] }
+    cfg.method { name = "setJdbcUrl", args = [from_str { val = config.url }] }
+    cfg.method { name = "setMaximumPoolSize", args = [from_int { val = config.max_size }] }
+    cfg.method { name = "setMinimumIdle", args = [from_int { val = config.min_idle }] }
+    cfg.method { name = "setConnectionTimeout", args = [from_int { val = config.connection_timeout_ms }] }
+    cfg.method { name = "setIdleTimeout", args = [from_int { val = config.idle_timeout_ms }] }
+    cfg.method { name = "setMaxLifetime", args = [from_int { val = config.max_lifetime_ms }] }
     ## Hikari validates with `Connection.isValid` when the driver supports it,
     ## which PgJDBC does, so no test query is set here.
     let withInit = if config.init_sql == ""
@@ -114,7 +114,7 @@ pub let open_pool: { config: PoolConfig } -> Result JvmForeign DbError <Jvm> =
 ## it on exit — so the first `perform PooledDb` killed the pool and every query
 ## in the second one failed. Whoever opened it closes it.
 pub let close_pool: { ds: JvmForeign } -> {} = { ds } -> do
-  let _ = ds.method { name = "close", args = [] }
+  ds.method { name = "close", args = [] }
   {}
 
 ## `Db` over a pool somebody else runs.

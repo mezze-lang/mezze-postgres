@@ -70,7 +70,7 @@ pub type PgListener = {
 ##
 ##   match open_listener { url = … } is
 ##     Ok { val = l } -> do
-##       let _ = listen { l = l, channel = "jobs" }
+##       listen { l = l, channel = "jobs" }
 ##       …
 ##       close_listener { l = l }
 ##     Err { error = e } -> …
@@ -109,9 +109,9 @@ pub let notify: { l: PgListener, channel: Str, payload: Str } -> Result {} DbErr
     if valid_channel { name = channel }
       then do
         let st = l.conn.method { name = "prepareStatement", args = [from_str { val = "select pg_notify('$(channel)', ?)" }] }
-        let _ = st.method { name = "setString", args = [from_int { val = 1 }, from_str { val = payload }] }
+        st.method { name = "setString", args = [from_int { val = 1 }, from_str { val = payload }] }
         let r = st.method { name = "execute", args = [] }
-        let _ = st.method { name = "close", args = [] }
+        st.method { name = "close", args = [] }
         match r.is_null {} is
           Err { error = _ } -> Err { error = Rejected { sql = "pg_notify", msg = "notify failed on channel $(channel)" } }
           Ok { val = _ } -> Ok { val = {} }
@@ -138,7 +138,7 @@ pub let wait_for: { l: PgListener, timeout_ms: Int } -> Result [PgNotification] 
 ## Close the connection. A listener that is not closed holds its connection
 ## until the process ends.
 pub let close_listener: { l: PgListener } -> {} = { l } -> do
-  let _ = l.conn.method { name = "close", args = [] }
+  l.conn.method { name = "close", args = [] }
   {}
 
 ## ── the parts nobody calls directly ────────────────────────────────────────
@@ -172,7 +172,7 @@ let run_statement: { l: PgListener, sql: Str, channel: Str } -> Result {} DbErro
       then do
         let st = l.conn.method { name = "createStatement", args = [] }
         let r = st.method { name = "execute", args = [from_str { val = sql }] }
-        let _ = st.method { name = "close", args = [] }
+        st.method { name = "close", args = [] }
         match r.is_null {} is
           Err { error = _ } -> Err { error = Rejected { sql = sql, msg = "statement failed on this listener's connection" } }
           Ok { val = _ } -> Ok { val = {} }

@@ -10,8 +10,8 @@ let main = {} -> perform Console in perform JvmHost in
   match open_listener { url = url {} } is
     Err { error = _ } -> println { msg = "open FAILED" }
     Ok { val = l } -> do
-      let _ = listen { l = l, channel = "jobs" }
-      let _ = notify { l = l, channel = "jobs", payload = "job-42" }
+      listen { l = l, channel = "jobs" }
+      notify { l = l, channel = "jobs", payload = "job-42" }
       match wait_for { l = l, timeout_ms = 2000 } is
         Err { error = _ } -> println { msg = "wait FAILED" }
         Ok { val = ns } -> do

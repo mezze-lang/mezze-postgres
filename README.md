@@ -140,7 +140,7 @@ use std::polyglot::jvm::{ Jvm, JvmHost }
 
 perform JvmHost in match open_listener { url = … } is
   Ok { val = l } -> do
-    let _ = listen { l = l, channel = "jobs" }
+    listen { l = l, channel = "jobs" }
     match wait_for { l = l, timeout_ms = 5000 } is
       Ok { val = ns } -> …   # [{ channel, payload, pid }]
       Err { error = e } -> …
