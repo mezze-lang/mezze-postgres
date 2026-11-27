@@ -14,7 +14,7 @@ let main = {} ->
     match Db.run { q = sql { text = "select name from users where id = :id" }
                      .bind { params = { id = 7 } } } is
       Ok { val = rows } -> value_at { rows = rows, row = 0, col = 0 }
-      Err { error = _ } -> None
+      Err { ... } -> None
 ```
 
 ```toml

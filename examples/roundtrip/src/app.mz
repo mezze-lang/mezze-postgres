@@ -12,9 +12,9 @@ let roundtrip: {} -> Str <Db> = {} -> do
          .bind { params = { id = 1 } } } is
     Ok { val = rows } -> match value_at { rows = rows, row = 0, col = 0 } is
       Some { val = DbStr { val = n } } -> n
-      Some { val = _ } -> "wrong type"
+      Some { ... } -> "wrong type"
       None -> "no rows"
-    Err { error = _ } -> "db error"
+    Err { ... } -> "db error"
 
 let main = {} -> perform Console in
   perform Postgres { config = pg_config {

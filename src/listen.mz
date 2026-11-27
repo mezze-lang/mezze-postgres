@@ -83,7 +83,7 @@ pub let open_listener: { url: Str } -> Result PgListener DbError <Jvm> = { url }
   let conn = Jvm.class { name = "java.sql.DriverManager" }
     .method { name = "getConnection", args = [from_str { val = url }] }
   match conn.is_null {} is
-    Err { error = _ } -> Err { error = Unavailable { msg = "could not open a listener connection for $(url)" } }
+    Err { ... } -> Err { error = Unavailable { msg = "could not open a listener connection for $(url)" } }
     Ok { val = True } -> Err { error = Unavailable { msg = "the driver returned no connection for $(url)" } }
     Ok { val = False } -> Ok { val = { conn = conn } }
 
@@ -113,8 +113,8 @@ pub let notify: { l: PgListener, channel: Str, payload: Str } -> Result {} DbErr
         let r = st.method { name = "execute", args = [] }
         st.method { name = "close", args = [] }
         match r.is_null {} is
-          Err { error = _ } -> Err { error = Rejected { sql = "pg_notify", msg = "notify failed on channel $(channel)" } }
-          Ok { val = _ } -> Ok { val = {} }
+          Err { ... } -> Err { error = Rejected { sql = "pg_notify", msg = "notify failed on channel $(channel)" } }
+          Ok { ... } -> Ok { val = {} }
       else Err { error = bad_channel { name = channel } }
 
 ## Everything that has arrived since the last call, and nothing blocks.
@@ -174,8 +174,8 @@ let run_statement: { l: PgListener, sql: Str, channel: Str } -> Result {} DbErro
         let r = st.method { name = "execute", args = [from_str { val = sql }] }
         st.method { name = "close", args = [] }
         match r.is_null {} is
-          Err { error = _ } -> Err { error = Rejected { sql = sql, msg = "statement failed on this listener's connection" } }
-          Ok { val = _ } -> Ok { val = {} }
+          Err { ... } -> Err { error = Rejected { sql = sql, msg = "statement failed on this listener's connection" } }
+          Ok { ... } -> Ok { val = {} }
       else Err { error = bad_channel { name = channel } }
 
 let collect: { l: PgListener, timeout_ms: Int } -> Result [PgNotification] DbError <Jvm> =
@@ -185,10 +185,10 @@ let collect: { l: PgListener, timeout_ms: Int } -> Result [PgNotification] DbErr
       then pg.method { name = "getNotifications", args = [] }
       else pg.method { name = "getNotifications", args = [from_int { val = timeout_ms }] }
     match arr.is_null {} is
-      Err { error = _ } -> Err { error = Unavailable { msg = "this listener's connection is not usable" } }
+      Err { ... } -> Err { error = Unavailable { msg = "this listener's connection is not usable" } }
       Ok { val = True } -> Ok { val = [] }
       Ok { val = False } -> match arr.to_seq {} is
-        Err { error = _ } -> Err { error = Unavailable { msg = "could not read the notification array" } }
+        Err { ... } -> Err { error = Unavailable { msg = "could not read the notification array" } }
         Ok { val = items } -> Ok { val = seq::filter_map { xs = items, f = { x } -> one_notification { n = x } } }
 
 ## `None` for an entry whose CHANNEL will not read, because a notification
@@ -201,7 +201,7 @@ let collect: { l: PgListener, timeout_ms: Int } -> Result [PgNotification] DbErr
 ## is the wrong shape dressed up to fit a missing function.
 let one_notification: { n: JvmForeign } -> Option PgNotification = { n } ->
   match n.method { name = "getName", args = [] }.str {} is
-    Err { error = _ } -> None
+    Err { ... } -> None
     Ok { val = channel } -> Some { val = {
       channel = channel,
       payload = str_or { f = n.method { name = "getParameter", args = [] }, fallback = "" },
@@ -211,9 +211,9 @@ let one_notification: { n: JvmForeign } -> Option PgNotification = { n } ->
 let str_or: { f: JvmForeign, fallback: Str } -> Str = { f, fallback } ->
   match f.str {} is
     Ok { val = s } -> s
-    Err { error = _ } -> fallback
+    Err { ... } -> fallback
 
 let int_or: { f: JvmForeign, fallback: Int } -> Int = { f, fallback } ->
   match f.int {} is
     Ok { val = n } -> n
-    Err { error = _ } -> fallback
+    Err { ... } -> fallback

@@ -162,7 +162,7 @@ pub let pg_tx: { body: {} -> Result 'a DbError <...> } -> Result 'a DbError <...
         if began.nested then Ok { val = v }
         else match driver_commit {} is
           Err { error = e } -> Err { error = e }
-          Ok { val = _ } -> Ok { val = v }
+          Ok { ... } -> Ok { val = v }
 
 ## ── The performers ──────────────────────────────────────────────────────────
 

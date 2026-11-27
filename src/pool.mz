@@ -101,7 +101,7 @@ pub let open_pool: { config: PoolConfig } -> Result JvmForeign DbError <Jvm> =
       else cfg.method { name = "setConnectionInitSql", args = [from_str { val = config.init_sql }] }
     let ds = Jvm.class { name = "com.zaxxer.hikari.HikariDataSource" }.new { args = [withInit] }
     match ds.is_null {} is
-      Err { error = _ } -> Err { error = Unavailable {
+      Err { ... } -> Err { error = Unavailable {
         msg = "could not construct a HikariDataSource — is HikariCP on the classpath? Run `mez sync`.",
       } }
       Ok { val = True } -> Err { error = Unavailable { msg = "HikariCP returned no DataSource" } }
@@ -141,7 +141,7 @@ impl Db for PooledDb { ds: JvmForeign } where {
 ## back. Not part of the intended surface — `perform PooledDb` is.
 pub let probe_open: { ds: JvmForeign } -> Str = { ds } ->
   match driver_open_datasource { ds = ds, init_sql = [] } is
-    Ok { val = _ } -> "opened"
+    Ok { ... } -> "opened"
     Err { error = Unavailable { msg = m } } -> "unavailable: $(m)"
-    Err { error = Rejected { sql = _, msg = m } } -> "rejected: $(m)"
-    Err { error = _ } -> "other error"
+    Err { error = Rejected { msg = m, ... } } -> "rejected: $(m)"
+    Err { ... } -> "other error"
